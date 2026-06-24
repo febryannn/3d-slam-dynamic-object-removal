@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<robot name="agv" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- ═══════════════════════════════════════════════════════════
+       TF tree (dinamis dari ROS):
+         map → odom  (lidar_slam_3d)
+         odom → base_link  (wheel_odom_node)
+       TF kamera dipublish dari cloud_merger_debug.launch.py.
+       ═══════════════════════════════════════════════════════════ -->
+
+  <!-- ── Base link ─────────────────────────────────────────── -->
+  <link name="base_link">
+    <visual>
+      <geometry>
+        <mesh filename="package://robot_description/meshes/agv.stl" scale="1 1 1"/>
+      </geometry>
+      <material name="gray">
+        <color rgba="0.5 0.5 0.5 1.0"/>
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="package://robot_description/meshes/agv.stl" scale="1 1 1"/>
+      </geometry>
+    </collision>
+  </link>
+
+</robot>

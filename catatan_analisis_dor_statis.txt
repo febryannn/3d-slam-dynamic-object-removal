@@ -1,0 +1,22 @@
+CATATAN ANALISIS DOR PADA SKENARIO STATIS
+=========================================
+
+Rata-rata jumlah titik DOR OFF pada skenario statis: 160251 titik.
+Rata-rata jumlah titik DOR ON pada skenario statis : 105716 titik.
+Rata-rata titik yang berkurang                   : 54535 titik.
+Rata-rata persentase pengurangan                 : 34.00%.
+Rentang pengurangan per trial                    : 30.84% sampai 39.58%.
+
+Penurunan jumlah titik pada skenario statis tidak selalu berarti bahwa metode DOR menghapus objek statis utama secara keliru. Pada implementasi berbasis ray-casting dan free-space, penghapusan titik dilakukan terhadap titik peta lama yang pada pengamatan berikutnya berada di dalam area ruang bebas dari sensor. Oleh karena itu, pada lingkungan statis sekalipun, sejumlah titik dapat terhapus karena perbedaan sudut pandang sensor, noise depth camera, variasi hasil registrasi NDT, titik outlier, duplikasi point cloud, serta bagian permukaan yang hanya teramati sesaat pada frame sebelumnya.
+
+Dengan kata lain, baseline skenario statis tidak harus bernilai nol secara absolut. Nilai yang ideal adalah mendekati nol apabila yang diukur adalah penghapusan pada struktur statis yang benar-benar permanen dan konsisten. Namun, total jumlah titik peta mencakup titik redundan, noise, dan titik yang tidak konsisten antar-pengamatan. DOR tetap dapat menghapus komponen tersebut karena sistem tidak membedakan kelas objek secara semantik, melainkan mengevaluasi konsistensi geometri titik terhadap pengamatan free-space terbaru.
+
+Untuk menjawab revisi dosen, analisis utama sebaiknya tidak hanya menggunakan total jumlah titik peta, tetapi juga ROI pada area ghost object. Total titik peta menunjukkan kecenderungan peta menjadi lebih ringkas, sedangkan ROI ghost object menunjukkan apakah titik manusia atau objek dinamis pada area tertentu benar-benar berkurang setelah DOR aktif. Apabila ROI pada struktur statis juga ingin diuji, area dinding atau objek tetap dapat dipilih sebagai ROI pembanding untuk menunjukkan bahwa penghapusan pada struktur permanen relatif lebih kecil dibanding area ghost object.
+
+Tabel per trial skenario statis:
+Trial,DOR_OFF,DOR_ON,Reduksi_Titik,Reduksi_Persen
+T1,163329,111633,51696,31.65%
+T2,155755,107715,48040,30.84%
+T3,164178,99200,64978,39.58%
+T4,157269,102912,54357,34.56%
+T5,160724,107122,53602,33.35%

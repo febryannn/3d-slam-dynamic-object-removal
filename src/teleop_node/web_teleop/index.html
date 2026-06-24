@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>AGV Web Teleop</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #0d1117;
+      color: #c9d1d9;
+      font-family: 'Segoe UI', sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 10px;
+      gap: 10px;
+    }
+
+    h1 {
+      font-size: 1rem;
+      color: #58a6ff;
+      letter-spacing: 1px;
+    }
+
+    /* ── Status Bar ── */
+    #status-bar {
+      width: 100%;
+      max-width: 360px;
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.75rem;
+    }
+
+    #conn-status {
+      font-weight: bold;
+      color: #f85149;
+    }
+    #conn-status.connected { color: #3fb950; }
+
+    .vel-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .vel-item { color: #8b949e; }
+    .vel-item span { color: #e6edf3; font-weight: bold; }
+
+    /* ── Settings ── */
+    #settings {
+      width: 100%;
+      max-width: 360px;
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+    }
+
+    .setting-row label { color: #8b949e; min-width: 90px; }
+
+    input[type=range] {
+      flex: 1;
+      accent-color: #58a6ff;
+      height: 20px;
+    }
+
+    .setting-row .val {
+      color: #f0c27f;
+      min-width: 40px;
+      text-align: right;
+      font-size: 0.75rem;
+    }
+
+    .url-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    input[type=text] {
+      background: #0d1117;
+      border: 1px solid #30363d;
+      color: #c9d1d9;
+      border-radius: 4px;
+      padding: 5px 8px;
+      font-size: 0.75rem;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .btn-conn {
+      background: #238636;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 0.75rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-conn:active { filter: brightness(0.85); }
+
+    .btn-disconn {
+      background: #6e3535;
+      color: #ffa0a0;
+      border: none;
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 0.75rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-disconn:active { filter: brightness(0.85); }
+
+    /* ── Joystick area ── */
+    #joystick-section {
+      width: 100%;
+      max-width: 360px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    #joystick-label {
+      font-size: 0.72rem;
+      color: #8b949e;
+    }
+
+    #joystick-zone {
+      width: 180px;
+      height: 180px;
+      background: #161b22;
+      border: 2px solid #30363d;
+      border-radius: 50%;
+      position: relative;
+      touch-action: none;
+    }
+
+    /* ── D-Pad Buttons ── */
+    #buttons {
+      width: 100%;
+      max-width: 360px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+    }
+
+    .ctrl-btn {
+      width: 90px;
+      height: 52px;
+      background: #21262d;
+      border: 1px solid #30363d;
+      border-radius: 10px;
+      color: #c9d1d9;
+      font-size: 0.85rem;
+      font-weight: bold;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      transition: background 0.1s;
+    }
+    .ctrl-btn:active, .ctrl-btn.pressed {
+      background: #388bfd;
+      border-color: #58a6ff;
+      color: #fff;
+    }
+
+    /* ── Emergency Stop ── */
+    #stop-btn {
+      width: 100%;
+      max-width: 360px;
+      height: 58px;
+      background: #da3633;
+      border: none;
+      border-radius: 12px;
+      color: #fff;
+      font-size: 1.1rem;
+      font-weight: bold;
+      cursor: pointer;
+      letter-spacing: 1px;
+    }
+    #stop-btn:active { filter: brightness(0.85); }
+  </style>
+</head>
+<body>
+
+<h1>AGV Web Teleop</h1>
+
+<!-- Status -->
+<div id="status-bar">
+  <div id="conn-status">● Disconnected</div>
+  <div class="vel-row">
+    <div class="vel-item">Vx: <span id="disp-vx">0.00</span> m/s</div>
+    <div class="vel-item">ω: <span id="disp-vw">0.00</span> rad/s</div>
+  </div>
+</div>
+
+<!-- Settings -->
+<div id="settings">
+  <div class="url-row">
+    <input type="text" id="ws-url" value="ws://192.168.0.162:9090" />
+    <button class="btn-conn" onclick="connectROS()">Connect</button>
+    <button class="btn-disconn" onclick="disconnectROS()">Disc.</button>
+  </div>
+  <div class="setting-row">
+    <label>Linear Speed</label>
+    <input type="range" id="linear-speed" min="0.05" max="1.0" step="0.05" value="0.3"
+           oninput="document.getElementById('linear-val').textContent=parseFloat(this.value).toFixed(2)" />
+    <span class="val" id="linear-val">0.30</span>
+  </div>
+  <div class="setting-row">
+    <label>Angular Speed</label>
+    <input type="range" id="angular-speed" min="0.1" max="2.0" step="0.1" value="0.5"
+           oninput="document.getElementById('angular-val').textContent=parseFloat(this.value).toFixed(2)" />
+    <span class="val" id="angular-val">0.50</span>
+  </div>
+</div>
+
+<!-- Joystick -->
+<div id="joystick-section">
+  <div id="joystick-label">Virtual Joystick</div>
+  <div id="joystick-zone"></div>
+</div>
+
+<!-- D-Pad Buttons -->
+<div id="buttons">
+  <div class="btn-row">
+    <button class="ctrl-btn" id="btn-fwd"
+      ontouchstart="btnDown('fwd')" ontouchend="btnUp()"
+      onmousedown="btnDown('fwd')" onmouseup="btnUp()">▲ Maju</button>
+  </div>
+  <div class="btn-row">
+    <button class="ctrl-btn" id="btn-left"
+      ontouchstart="btnDown('left')" ontouchend="btnUp()"
+      onmousedown="btnDown('left')" onmouseup="btnUp()">◄ Kiri</button>
+    <button class="ctrl-btn" id="btn-stop2"
+      ontouchstart="btnDown('stop')" ontouchend="btnUp()"
+      onmousedown="btnDown('stop')" onmouseup="btnUp()">■ Stop</button>
+    <button class="ctrl-btn" id="btn-right"
+      ontouchstart="btnDown('right')" ontouchend="btnUp()"
+      onmousedown="btnDown('right')" onmouseup="btnUp()">Kanan ►</button>
+  </div>
+  <div class="btn-row">
+    <button class="ctrl-btn" id="btn-back"
+      ontouchstart="btnDown('back')" ontouchend="btnUp()"
+      onmousedown="btnDown('back')" onmouseup="btnUp()">▼ Mundur</button>
+  </div>
+</div>
+
+<!-- Emergency Stop -->
+<button id="stop-btn"
+  ontouchstart="emergencyStop()" onmousedown="emergencyStop()">
+  ⚠ EMERGENCY STOP
+</button>
+
+<!-- nippleJS -->
+<script src="https://cdn.jsdelivr.net/npm/nipplejs@0.10.1/dist/nipplejs.min.js"></script>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────────
+let ros = null;
+let velPub = null;
+let publishInterval = null;
+let velx = 0, velw = 0;
+let joystickActive = false;
+
+// ── ROS Connection ─────────────────────────────────────────────────────────
+function connectROS() {
+  if (ros) { ros.close(); ros = null; velPub = null; }
+
+  const url = document.getElementById('ws-url').value.trim();
+  ros = new ROSLIB.Ros({ url });
+
+  ros.on('connection', () => {
+    setStatus('● Connected', true);
+    velPub = new ROSLIB.Topic({
+      ros,
+      name: '/velocity_cmd',
+      messageType: 'dri_interfaces/msg/KirimKecepatanUdp'
+    });
+    startPublishing();
+  });
+
+  ros.on('error', () => setStatus('● Connection Error', false));
+
+  ros.on('close', () => {
+    setStatus('● Disconnected', false);
+    stopPublishing();
+  });
+}
+
+function disconnectROS() {
+  velx = 0; velw = 0;
+  if (velPub) publishVelocity();
+  stopPublishing();
+  if (ros) { ros.close(); ros = null; velPub = null; }
+  setStatus('● Disconnected', false);
+}
+
+function setStatus(text, connected) {
+  const el = document.getElementById('conn-status');
+  el.textContent = text;
+  el.className = connected ? 'connected' : '';
+}
+
+function startPublishing() {
+  if (publishInterval) clearInterval(publishInterval);
+  publishInterval = setInterval(publishVelocity, 100);
+}
+
+function stopPublishing() {
+  if (publishInterval) { clearInterval(publishInterval); publishInterval = null; }
+}
+
+function publishVelocity() {
+  if (!velPub) return;
+  velPub.publish(new ROSLIB.Message({
+    kecepatan_x:     parseFloat(velx.toFixed(3)),
+    kecepatan_y:     0.0,
+    kecepatan_sudut: parseFloat(velw.toFixed(3)),
+    sudut_servo:     0.0
+  }));
+  document.getElementById('disp-vx').textContent = velx.toFixed(2);
+  document.getElementById('disp-vw').textContent = velw.toFixed(2);
+}
+
+// ── Joystick ───────────────────────────────────────────────────────────────
+const joystick = nipplejs.create({
+  zone: document.getElementById('joystick-zone'),
+  mode: 'static',
+  position: { left: '50%', top: '50%' },
+  color: '#58a6ff',
+  size: 100,
+  restOpacity: 0.6
+});
+
+joystick.on('move', (evt, data) => {
+  joystickActive = true;
+  const lin = parseFloat(document.getElementById('linear-speed').value);
+  const ang = parseFloat(document.getElementById('angular-speed').value);
+  velx =  data.vector.y * lin;
+  velw = -data.vector.x * ang;
+});
+
+joystick.on('end', () => {
+  joystickActive = false;
+  velx = 0; velw = 0;
+});
+
+// ── D-Pad ──────────────────────────────────────────────────────────────────
+let btnHeld = null;
+const btnMap = { fwd:'btn-fwd', back:'btn-back', left:'btn-left', right:'btn-right', stop:'btn-stop2' };
+
+function btnDown(dir) {
+  if (joystickActive) return;
+  btnHeld = dir;
+  if (btnMap[dir]) document.getElementById(btnMap[dir]).classList.add('pressed');
+  applyBtn(dir);
+}
+
+function btnUp() {
+  if (btnHeld && btnMap[btnHeld]) document.getElementById(btnMap[btnHeld]).classList.remove('pressed');
+  btnHeld = null;
+  velx = 0; velw = 0;
+}
+
+function applyBtn(dir) {
+  const lin = parseFloat(document.getElementById('linear-speed').value);
+  const ang = parseFloat(document.getElementById('angular-speed').value);
+  switch(dir) {
+    case 'fwd':   velx =  lin; velw = 0;    break;
+    case 'back':  velx = -lin; velw = 0;    break;
+    case 'left':  velx = 0;   velw =  ang;  break;
+    case 'right': velx = 0;   velw = -ang;  break;
+    case 'stop':  velx = 0;   velw = 0;     break;
+  }
+}
+
+// ── Emergency Stop ─────────────────────────────────────────────────────────
+function emergencyStop() {
+  velx = 0; velw = 0;
+  publishVelocity();
+}
+
+// ── Keyboard (desktop) ─────────────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (['INPUT','TEXTAREA'].includes(e.target.tagName)) return;
+  const lin = parseFloat(document.getElementById('linear-speed').value);
+  const ang = parseFloat(document.getElementById('angular-speed').value);
+  switch(e.key.toLowerCase()) {
+    case 'w': case 'arrowup':    velx =  lin; velw = 0;   break;
+    case 's': case 'arrowdown':  velx = -lin; velw = 0;   break;
+    case 'a': case 'arrowleft':  velx = 0;   velw =  ang; break;
+    case 'd': case 'arrowright': velx = 0;   velw = -ang; break;
+    case ' ': emergencyStop(); break;
+  }
+});
+
+document.addEventListener('keyup', e => {
+  if (['INPUT','TEXTAREA'].includes(e.target.tagName)) return;
+  if (['w','s','a','d','arrowup','arrowdown','arrowleft','arrowright'].includes(e.key.toLowerCase())) {
+    velx = 0; velw = 0;
+  }
+});
+
+// ── Load roslibjs ──────────────────────────────────────────────────────────
+(function() {
+  const s = document.createElement('script');
+  s.src = 'https://cdn.jsdelivr.net/npm/roslib@1/build/roslib.min.js';
+  document.head.appendChild(s);
+})();
+</script>
+</body>
+</html>

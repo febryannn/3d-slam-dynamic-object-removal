@@ -1,0 +1,61 @@
+# Python cache
+__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# ROS2 / colcon build output
+build/
+install/
+log/
+**/build/
+**/install/
+**/log/
+
+# CMake generated files
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+Makefile
+
+# Backup files
+*.bak
+*~
+
+# MATLAB figure source
+*.fig
+
+# Gambar point cloud per-trial, terlalu banyak untuk repo
+fig_pcd_*
+
+# File besar dataset / mapping
+*.bag
+*.db3
+*.pcd
+*.ply
+*.las
+*.laz
+*.bin
+*.npy
+*.npz
+*.mp4
+*.avi
+*.mkv
+
+# OS / IDE
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Backup files tambahan
+.bak*
+*.bak
+*.bak.*
+
+# PDF figure hasil analisis, tidak perlu upload
+fig_*.pdf
+
+# ROI ghost object besar/tambahan
+roi_ghost_object/
